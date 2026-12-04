@@ -286,3 +286,46 @@ Create the name of the service account to use
 {{- default "default" .Values.clickhouse.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+NetworkPolicy Name
+*/}}
+{{- define "clickhouse.networkPolicyName" -}}
+{{- include "clickhouse.fullname" . | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+Keeper NetworkPolicy Name
+*/}}
+{{- define "clickhouse.keeperNetworkPolicyName" -}}
+{{- printf "keeper-%s" (include "clickhouse.fullname" .) | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+NetworkPolicy Operator Peer
+Matches the bundled operator when operator.enabled is true, and the standalone operator chart otherwise.
+Expects a dict with "np" (clickhouse.networkPolicy or keeper.networkPolicy) and "root" (the chart context).
+*/}}
+{{- define "clickhouse.networkPolicy.operatorPeer" -}}
+{{- $root := .root -}}
+{{- $labels := .np.operatorPodLabels -}}
+{{- $namespace := .np.operatorNamespace -}}
+{{- if $root.Values.operator.enabled -}}
+  {{- if not $labels -}}
+    {{- $labels = dict "app.kubernetes.io/name" ($root.Values.operator.nameOverride | default "operator" | trunc 63 | trimSuffix "-") "app.kubernetes.io/instance" $root.Release.Name -}}
+  {{- end -}}
+  {{- if not $namespace -}}
+    {{- $namespace = $root.Values.operator.namespaceOverride -}}
+  {{- end -}}
+{{- else if not $labels -}}
+  {{- $labels = dict "app.kubernetes.io/name" "altinity-clickhouse-operator" -}}
+{{- end -}}
+- podSelector:
+    matchLabels:
+      {{- toYaml $labels | nindent 6 }}
+  {{- with $namespace }}
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: {{ . }}
+  {{- end }}
+{{- end }}
