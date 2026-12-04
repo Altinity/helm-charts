@@ -1,0 +1,77 @@
+{{- if .Values.clickhouse.networkPolicy.enabled }}
+{{- $np := .Values.clickhouse.networkPolicy }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "clickhouse.networkPolicyName" . }}
+  labels:
+    {{- include "clickhouse.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      clickhouse.altinity.com/chi: {{ include "clickhouse.fullname" . }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              clickhouse.altinity.com/chi: {{ include "clickhouse.fullname" . }}
+      ports:
+        - protocol: TCP
+          port: 9000
+        - protocol: TCP
+          port: 9009
+        {{- if .Values.clickhouse.clusterSecret.secure }}
+        - protocol: TCP
+          port: 9440
+        {{- end }}
+    - from:
+        {{- include "clickhouse.networkPolicy.operatorPeer" (dict "np" $np "root" $) | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: 8123
+    {{- with $np.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- if and .Values.keeper.enabled .Values.keeper.networkPolicy.enabled }}
+{{- $np := .Values.keeper.networkPolicy }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "clickhouse.keeperNetworkPolicyName" . }}
+  labels:
+    {{- include "clickhouse.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      clickhouse-keeper.altinity.com/chk: {{ include "clickhouse.fullname" . }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              clickhouse.altinity.com/chi: {{ include "clickhouse.fullname" . }}
+      ports:
+        - protocol: TCP
+          port: 2181
+    - from:
+        - podSelector:
+            matchLabels:
+              clickhouse-keeper.altinity.com/chk: {{ include "clickhouse.fullname" . }}
+      ports:
+        - protocol: TCP
+          port: 9444
+    - from:
+        {{- include "clickhouse.networkPolicy.operatorPeer" (dict "np" $np "root" $) | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: 2181
+    {{- with $np.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
