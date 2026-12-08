@@ -11,6 +11,7 @@
 - ClickHouse Keeper integration
 - Persistent storage configuration
 - Init scripts
+- NetworkPolicy for ClickHouse and Keeper pods
 
 {{ template "chart.requirementsSection" . }}
 
@@ -151,5 +152,50 @@ clickhouse client -n <<-EOSQL
   ORDER BY id;
 EOSQL
 ```
+
+## Using NetworkPolicy
+
+The chart can create a NetworkPolicy for the ClickHouse pods and another one for the Keeper pods. Both are disabled by default. Once a policy is enabled, ingress to its pods is denied except for the traffic the cluster needs to run:
+
+- ClickHouse pods accept the other replicas and shards of the same installation on ports 9000 and 9009 (and 9440 when `clickhouse.clusterSecret.secure` is set), and the operator on port 8123.
+- Keeper pods accept the ClickHouse pods of the release on port 2181, the other Keeper nodes on port 9444, and the operator on port 2181.
+
+Everything else, including your applications and monitoring, must be allowed through `extraIngress`:
+
+```yaml
+clickhouse:
+  networkPolicy:
+    enabled: true
+    extraIngress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: my-app
+        ports:
+          - protocol: TCP
+            port: 8123
+          - protocol: TCP
+            port: 9000
+
+keeper:
+  networkPolicy:
+    enabled: true
+```
+
+The policies match the bundled operator when `operator.enabled` is true. If the operator is installed separately, the policies match pods labeled `app.kubernetes.io/name: altinity-clickhouse-operator` in the release namespace. Set `operatorNamespace` and `operatorPodLabels` when it runs elsewhere or carries other labels:
+
+```yaml
+operator:
+  enabled: false
+
+clickhouse:
+  networkPolicy:
+    enabled: true
+    operatorNamespace: clickhouse-operator
+    operatorPodLabels:
+      app: clickhouse-operator
+```
+
+NetworkPolicies are only enforced when the cluster's network plugin supports them.
 
 {{ template "chart.valuesSection" . }}

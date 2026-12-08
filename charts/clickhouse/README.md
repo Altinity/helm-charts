@@ -10,6 +10,7 @@ A Helm chart for creating a ClickHouse® Cluster with the Altinity Operator for 
 - ClickHouse Keeper integration
 - Persistent storage configuration
 - Init scripts
+- NetworkPolicy for ClickHouse and Keeper pods
 
 ## Requirements
 
@@ -147,6 +148,51 @@ clickhouse client -n <<-EOSQL
 EOSQL
 ```
 
+## Using NetworkPolicy
+
+The chart can create a NetworkPolicy for the ClickHouse pods and another one for the Keeper pods. Both are disabled by default. Once a policy is enabled, ingress to its pods is denied except for the traffic the cluster needs to run:
+
+- ClickHouse pods accept the other replicas and shards of the same installation on ports 9000 and 9009 (and 9440 when `clickhouse.clusterSecret.secure` is set), and the operator on port 8123.
+- Keeper pods accept the ClickHouse pods of the release on port 2181, the other Keeper nodes on port 9444, and the operator on port 2181.
+
+Everything else, including your applications and monitoring, must be allowed through `extraIngress`:
+
+```yaml
+clickhouse:
+  networkPolicy:
+    enabled: true
+    extraIngress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: my-app
+        ports:
+          - protocol: TCP
+            port: 8123
+          - protocol: TCP
+            port: 9000
+
+keeper:
+  networkPolicy:
+    enabled: true
+```
+
+The policies match the bundled operator when `operator.enabled` is true. If the operator is installed separately, the policies match pods labeled `app.kubernetes.io/name: altinity-clickhouse-operator` in the release namespace. Set `operatorNamespace` and `operatorPodLabels` when it runs elsewhere or carries other labels:
+
+```yaml
+operator:
+  enabled: false
+
+clickhouse:
+  networkPolicy:
+    enabled: true
+    operatorNamespace: clickhouse-operator
+    operatorPodLabels:
+      app: clickhouse-operator
+```
+
+NetworkPolicies are only enforced when the cluster's network plugin supports them.
+
 ## Values
 
 | Key | Type | Default | Description |
@@ -187,6 +233,11 @@ EOSQL
 | clickhouse.lbService.loadBalancerSourceRanges | list | `[]` | Specify source IP ranges to the LoadBalancer service. If supported by the platform, this will restrict traffic through the cloud-provider load-balancer to the specified client IPs. This is ignored if the cloud-provider does not support the feature. |
 | clickhouse.lbService.serviceAnnotations | object | `{}` |  |
 | clickhouse.lbService.serviceLabels | object | `{}` |  |
+| clickhouse.networkPolicy | object | `{"enabled":false,"extraIngress":[],"operatorNamespace":"","operatorPodLabels":{}}` | NetworkPolicy for ClickHouse pods. Once enabled, ingress to them is denied except from the other replicas of this installation (ports 9000 and 9009, plus 9440 when `clusterSecret.secure` is set), from the operator (port 8123) and from `extraIngress`. Clients and monitoring must be allowed through `extraIngress`. |
+| clickhouse.networkPolicy.enabled | bool | `false` | Whether to enable the NetworkPolicy for ClickHouse pods |
+| clickhouse.networkPolicy.extraIngress | list | `[]` | Additional NetworkPolicy ingress rules for ClickHouse pods. Example:   extraIngress:     - from:         - namespaceSelector:             matchLabels:               kubernetes.io/metadata.name: my-app       ports:         - protocol: TCP           port: 8123 |
+| clickhouse.networkPolicy.operatorNamespace | string | `""` | Namespace the operator runs in. When empty, uses `operator.namespaceOverride` if the bundled operator is enabled, otherwise the release namespace. |
+| clickhouse.networkPolicy.operatorPodLabels | object | `{}` | Labels that select the operator pods. When empty, matches the bundled operator if `operator.enabled` is true, otherwise `app.kubernetes.io/name: altinity-clickhouse-operator` (the label set by the standalone operator chart). |
 | clickhouse.persistence.accessMode | string | `"ReadWriteOnce"` |  |
 | clickhouse.persistence.enabled | bool | `true` | enable storage |
 | clickhouse.persistence.logs.accessMode | string | `"ReadWriteOnce"` |  |
@@ -216,6 +267,11 @@ EOSQL
 | keeper.localStorage.size | string | `"5Gi"` |  |
 | keeper.localStorage.storageClass | string | `""` |  |
 | keeper.metricsPort | string | `""` |  |
+| keeper.networkPolicy | object | `{"enabled":false,"extraIngress":[],"operatorNamespace":"","operatorPodLabels":{}}` | NetworkPolicy for keeper pods. Once enabled, ingress to them is denied except from this release's ClickHouse pods (port 2181), from the other keeper nodes (port 9444), from the operator (port 2181) and from `extraIngress`. A scraper for `metricsPort` must be allowed through `extraIngress`. |
+| keeper.networkPolicy.enabled | bool | `false` | Whether to enable the NetworkPolicy for keeper pods |
+| keeper.networkPolicy.extraIngress | list | `[]` | Additional NetworkPolicy ingress rules for keeper pods. |
+| keeper.networkPolicy.operatorNamespace | string | `""` | Namespace the operator runs in. When empty, uses `operator.namespaceOverride` if the bundled operator is enabled, otherwise the release namespace. |
+| keeper.networkPolicy.operatorPodLabels | object | `{}` | Labels that select the operator pods. When empty, matches the bundled operator if `operator.enabled` is true, otherwise `app.kubernetes.io/name: altinity-clickhouse-operator` (the label set by the standalone operator chart). |
 | keeper.nodeSelector | object | `{}` |  |
 | keeper.podAnnotations | object | `{}` |  |
 | keeper.replicaCount | int | `3` | Number of keeper replicas. Must be an odd number. !! DO NOT CHANGE AFTER INITIAL DEPLOYMENT |

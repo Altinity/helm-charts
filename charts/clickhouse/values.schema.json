@@ -344,6 +344,36 @@
               "default": true
             }
           }
+        },
+        "networkPolicy": {
+          "type": "object",
+          "description": "Configuration for the NetworkPolicy of ClickHouse pods.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable NetworkPolicy for ClickHouse pods.",
+              "default": false
+            },
+            "operatorNamespace": {
+              "type": "string",
+              "description": "Namespace the operator runs in. Empty means operator.namespaceOverride for the bundled operator, otherwise the release namespace."
+            },
+            "operatorPodLabels": {
+              "type": "object",
+              "description": "Labels that select the operator pods. Empty means the bundled operator's labels, or the standalone operator chart's when operator.enabled is false.",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "extraIngress": {
+              "type": "array",
+              "description": "Additional NetworkPolicy ingress rules for ClickHouse pods.",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
         }
       }
     },
@@ -437,6 +467,36 @@
             "memoryLimitsMiB": {
               "type": "string",
               "description": "Memory limits for Keeper."
+            }
+          }
+        },
+        "networkPolicy": {
+          "type": "object",
+          "description": "Configuration for the NetworkPolicy of Keeper pods.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable NetworkPolicy for Keeper pods.",
+              "default": false
+            },
+            "operatorNamespace": {
+              "type": "string",
+              "description": "Namespace the operator runs in. Empty means operator.namespaceOverride for the bundled operator, otherwise the release namespace."
+            },
+            "operatorPodLabels": {
+              "type": "object",
+              "description": "Labels that select the operator pods. Empty means the bundled operator's labels, or the standalone operator chart's when operator.enabled is false.",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "extraIngress": {
+              "type": "array",
+              "description": "Additional NetworkPolicy ingress rules for Keeper pods.",
+              "items": {
+                "type": "object"
+              }
             }
           }
         }

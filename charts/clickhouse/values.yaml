@@ -267,6 +267,32 @@ clickhouse:
 #    limits:
 #      memory: "200Gi"
 
+  # -- NetworkPolicy for ClickHouse pods. Once enabled, ingress to them is denied
+  # except from the other replicas of this installation (ports 9000 and 9009, plus 9440 when
+  # `clusterSecret.secure` is set), from the operator (port 8123) and from `extraIngress`.
+  # Clients and monitoring must be allowed through `extraIngress`.
+  networkPolicy:
+    # -- Whether to enable the NetworkPolicy for ClickHouse pods
+    enabled: false
+    # -- Namespace the operator runs in. When empty, uses `operator.namespaceOverride` if the
+    # bundled operator is enabled, otherwise the release namespace.
+    operatorNamespace: ""
+    # -- Labels that select the operator pods. When empty, matches the bundled operator if
+    # `operator.enabled` is true, otherwise `app.kubernetes.io/name: altinity-clickhouse-operator`
+    # (the label set by the standalone operator chart).
+    operatorPodLabels: {}
+    # -- Additional NetworkPolicy ingress rules for ClickHouse pods.
+    # Example:
+    #   extraIngress:
+    #     - from:
+    #         - namespaceSelector:
+    #             matchLabels:
+    #               kubernetes.io/metadata.name: my-app
+    #       ports:
+    #         - protocol: TCP
+    #           port: 8123
+    extraIngress: []
+
 # CHK parameters
 keeper:
   # -- Whether to enable Keeper.
@@ -318,6 +344,23 @@ keeper:
   # -- Image pull secrets for keeper pods.
   # Example: [{"name": "my-registry-secret"}]
   imagePullSecrets: []
+
+  # -- NetworkPolicy for keeper pods. Once enabled, ingress to them is denied
+  # except from this release's ClickHouse pods (port 2181), from the other keeper nodes
+  # (port 9444), from the operator (port 2181) and from `extraIngress`.
+  # A scraper for `metricsPort` must be allowed through `extraIngress`.
+  networkPolicy:
+    # -- Whether to enable the NetworkPolicy for keeper pods
+    enabled: false
+    # -- Namespace the operator runs in. When empty, uses `operator.namespaceOverride` if the
+    # bundled operator is enabled, otherwise the release namespace.
+    operatorNamespace: ""
+    # -- Labels that select the operator pods. When empty, matches the bundled operator if
+    # `operator.enabled` is true, otherwise `app.kubernetes.io/name: altinity-clickhouse-operator`
+    # (the label set by the standalone operator chart).
+    operatorPodLabels: {}
+    # -- Additional NetworkPolicy ingress rules for keeper pods.
+    extraIngress: []
 
 operator:
   # -- Whether to enable the Altinity Operator for ClickHouse.
