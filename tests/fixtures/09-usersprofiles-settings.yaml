@@ -9,15 +9,16 @@ clickhouse:
       profile: "app_profile"
       settings:
         readonly: "0"
-        max_query_size: "2000000"
+        max_query_size: 2000000
 
   profiles:
     app_profile:
-      max_memory_usage: "40000000000"
+      max_memory_usage: 40000000000
       allow_ddl: "0"
 
   settings:
     max_concurrent_queries: "1000"
+    max_table_size_to_drop: 100000000000
 
 keeper:
   enabled: false

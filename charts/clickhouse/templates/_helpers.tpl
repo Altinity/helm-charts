@@ -286,3 +286,15 @@ Create the name of the service account to use
 {{- default "default" .Values.clickhouse.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Helm reads YAML numbers as float64. Render large integers without exponents
+before quoting them as ClickHouse setting strings.
+*/}}
+{{- define "clickhouse.settingValue" -}}
+{{- if kindIs "float64" . -}}
+{{- toJson . | quote -}}
+{{- else -}}
+{{- . | quote -}}
+{{- end -}}
+{{- end -}}
