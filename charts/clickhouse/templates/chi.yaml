@@ -175,7 +175,7 @@ spec:
       {{- if .settings }}
       {{- $user := .name }}
       {{- range $key, $value := .settings }}
-      {{ $user }}/{{ $key }}: "{{ $value }}"
+      {{ $user }}/{{ $key }}: {{ include "clickhouse.settingValue" $value }}
       {{- end }}
       {{- end }}
       {{- end }}
@@ -183,7 +183,7 @@ spec:
     profiles:
     {{- range $profile, $settings := .Values.clickhouse.profiles }}
       {{- range $key, $value := $settings }}
-      {{ $profile }}/{{ $key }}: "{{ $value }}"
+      {{ $profile }}/{{ $key }}: {{ include "clickhouse.settingValue" $value }}
       {{- end }}
     {{- end }}
     {{- end }}
@@ -194,7 +194,7 @@ spec:
       {{ $key }}:
         {{- toYaml $value | nindent 8 }}
       {{- else }}
-      {{ $key }}: {{ $value | quote }}
+      {{ $key }}: {{ include "clickhouse.settingValue" $value }}
       {{- end }}
     {{- end }}
     {{- end }}
